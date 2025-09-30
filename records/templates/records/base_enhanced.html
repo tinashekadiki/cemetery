@@ -390,6 +390,15 @@
                 </li>
                 {% endif %}
 
+                {% if perms.auth.view_user %}
+                <li class="nav-item">
+                    <a class="nav-link {% if '/users/' in request.path %}active{% endif %}"
+                       href="{% url 'user_list' %}">
+                        <i class="bi bi-people"></i> Users
+                    </a>
+                </li>
+                {% endif %}
+
                 <li class="nav-item">
                     <a class="nav-link {% if 'search' in request.path %}active{% endif %}"
                        href="{% url 'search_deceased' %}">
