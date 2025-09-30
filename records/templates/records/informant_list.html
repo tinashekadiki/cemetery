@@ -1,0 +1,121 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Informants{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-person-badge"></i> Informants</h1>
+        <p class="text-muted mb-0">Manage informant database</p>
+    </div>
+    {% if perms.records.add_informant %}
+    <a href="{% url 'informant_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add Informant
+    </a>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small">Search by Name or Contact</label>
+                <input type="text" name="search" class="form-control" placeholder="Enter name or contact number..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">&nbsp;</label>
+                <a href="{% url 'informant_list' %}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>ID Number</th>
+                        <th>Contact</th>
+                        <th>Relation</th>
+                        <th>Related Records</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for informant in page_obj %}
+                    <tr>
+                        <td><strong>{{ informant.name }}</strong></td>
+                        <td><code class="small">{{ informant.id_number|default:"—" }}</code></td>
+                        <td><i class="bi bi-telephone"></i> {{ informant.contact }}</td>
+                        <td><span class="badge bg-secondary">{{ informant.relation }}</span></td>
+                        <td>
+                            <span class="badge bg-info">{{ informant.deceased_set.count }} deceased</span>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'informant_detail' informant.pk %}" class="btn btn-outline-info" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if perms.records.change_informant %}
+                                <a href="{% url 'informant_update' informant.pk %}" class="btn btn-outline-warning" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <p class="text-muted">No informants found.</p>
+                            {% if perms.records.add_informant %}
+                            <a href="{% url 'informant_create' %}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle"></i> Add First Informant
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

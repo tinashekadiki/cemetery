@@ -1,0 +1,314 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Dashboard - Cemetery Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2"><i class="bi bi-speedometer2"></i> Dashboard</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-calendar"></i> Today
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i> Export
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Grave Statistics -->
+<h5 class="mb-3"><i class="bi bi-grid-3x3"></i> Grave Statistics</h5>
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card card-stat bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">Total Graves</h6>
+                        <h2 class="mb-0">{{ total_graves }}</h2>
+                    </div>
+                    <i class="bi bi-grid-3x3 fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">Available</h6>
+                        <h2 class="mb-0">{{ available_graves }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">Occupied</h6>
+                        <h2 class="mb-0">{{ occupied_graves }}</h2>
+                    </div>
+                    <i class="bi bi-x-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-stat bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-dark-50">Reserved</h6>
+                        <h2 class="mb-0">{{ reserved_graves }}</h2>
+                    </div>
+                    <i class="bi bi-hourglass-split fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deceased Statistics -->
+<h5 class="mb-3"><i class="bi bi-people"></i> Deceased Statistics</h5>
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-stat bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">Total Deceased</h6>
+                        <h2 class="mb-0">{{ total_deceased }}</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-stat bg-secondary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">This Month</h6>
+                        <h2 class="mb-0">{{ deceased_this_month }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-month fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-stat bg-dark text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title text-white-50">This Year</h6>
+                        <h2 class="mb-0">{{ deceased_this_year }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-year fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Statistics -->
+{% if perms.records.view_invoice %}
+<h5 class="mb-3"><i class="bi bi-currency-dollar"></i> Financial Overview</h5>
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-title text-muted">Total Invoices</h6>
+                <h3 class="mb-0">{{ total_invoices }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body">
+                <h6 class="card-title text-success">Revenue Collected</h6>
+                <h3 class="mb-0 text-success">${{ total_revenue|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body">
+                <h6 class="card-title text-warning">Pending</h6>
+                <h3 class="mb-0 text-warning">{{ pending_invoices }}</h3>
+                <small class="text-muted">${{ outstanding_amount|floatformat:2 }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-danger">
+            <div class="card-body">
+                <h6 class="card-title text-danger">Overdue</h6>
+                <h3 class="mb-0 text-danger">{{ overdue_invoices }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Deaths by Month (Last 12 Months)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="deathsChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activities Row -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Deceased</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for deceased in recent_deceased %}
+                    <a href="{% url 'deceased_detail' deceased.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ deceased.name }}</h6>
+                            <small class="text-muted">{{ deceased.date_of_death|date:"M d, Y" }}</small>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-geo-alt"></i> {{ deceased.graveyard.name }}
+                            {% if deceased.grave_stand %}
+                            | <i class="bi bi-grid-3x3"></i> {{ deceased.grave_stand.stand_number }}
+                            {% endif %}
+                        </small>
+                    </a>
+                    {% empty %}
+                    <div class="list-group-item">No recent deceased records.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if perms.records.view_transaction %}
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Recent Transactions</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for transaction in recent_transactions %}
+                    <a href="{% url 'transaction_detail' transaction.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ transaction.transaction_number }}</h6>
+                            <span class="badge bg-success">${{ transaction.amount }}</span>
+                        </div>
+                        <small class="text-muted">
+                            {{ transaction.invoice.informant.name }} | {{ transaction.payment_method|title }}
+                            | {{ transaction.transaction_date|date:"M d, H:i" }}
+                        </small>
+                    </a>
+                    {% empty %}
+                    <div class="list-group-item">No recent transactions.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Recent Searches -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-search"></i> Recent Searches</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Query</th>
+                                <th>Results</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_searches %}
+                            <tr>
+                                <td>{{ log.query }}</td>
+                                <td><span class="badge bg-info">{{ log.result_count }}</span></td>
+                                <td class="text-muted small">{{ log.timestamp|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted">No recent searches.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Deaths by Month Chart
+    const ctx = document.getElementById('deathsChart').getContext('2d');
+    const deathsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ deaths_by_month_labels|safe }},
+            datasets: [{
+                label: 'Deaths',
+                data: {{ deaths_by_month_data|safe }},
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'records/base.html' %}
+{% block content %}
+<form method="get">
+  <input type="text" name="name" value="{{ query }}" placeholder="Search name">
+  <button type="submit">Search</button>
+</form>
+
+{% if page_obj %}
+  <ul>
+    {% for person in page_obj %}
+      <li>{{ person.name }} - {{ person.date_of_death }}</li>
+    {% endfor %}
+  </ul>
+
+  <div>
+    {% if page_obj.has_previous %}
+      <a href="?name={{ query }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    {% if page_obj.has_next %}
+      <a href="?name={{ query }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+  </div>
+{% else %}
+  <p>No results found.</p>
+{% endif %}
+{% endblock %}

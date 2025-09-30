@@ -1,0 +1,130 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Informant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-person-badge"></i>
+        {% if object %}Edit Informant{% else %}Add New Informant{% endif %}
+    </h1>
+    <p class="text-muted">
+        {% if object %}Update informant contact information{% else %}Create a new informant record{% endif %}
+    </p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Informant Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            Full Name <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.id_number.id_for_label }}" class="form-label">
+                            ID Number
+                        </label>
+                        {{ form.id_number }}
+                        {% if form.id_number.errors %}
+                        <div class="text-danger small mt-1">{{ form.id_number.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">National ID or Passport number (optional but recommended)</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.contact.id_for_label }}" class="form-label">
+                                Contact Number <span class="text-danger">*</span>
+                            </label>
+                            {{ form.contact }}
+                            {% if form.contact.errors %}
+                            <div class="text-danger small mt-1">{{ form.contact.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Phone number or mobile</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.relation.id_for_label }}" class="form-label">
+                                Relation <span class="text-danger">*</span>
+                            </label>
+                            {{ form.relation }}
+                            {% if form.relation.errors %}
+                            <div class="text-danger small mt-1">{{ form.relation.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">e.g., Spouse, Child, Parent, Sibling</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{% url 'informant_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> {% if object %}Update{% else %}Create{% endif %} Informant
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small mb-0">
+                        <li class="mb-2">Full name is required for contact purposes</li>
+                        <li class="mb-2">Contact number must be valid and reachable</li>
+                        <li class="mb-2">ID number helps prevent duplicate entries</li>
+                        <li class="mb-2">Relation describes relationship to deceased person</li>
+                        <li class="mb-2">One informant can be linked to multiple deceased records</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Tip</h6>
+                    <p class="small mb-0">
+                        Create informant records before adding deceased records to streamline
+                        the data entry process.
+                    </p>
+                </div>
+            </div>
+
+            {% if object %}
+            <div class="card mt-3 border-warning">
+                <div class="card-body">
+                    <h6 class="text-warning mb-2"><i class="bi bi-exclamation-triangle"></i> Important</h6>
+                    <p class="small mb-2">
+                        This informant is linked to <strong>{{ object.deceased_set.count }}</strong>
+                        deceased record(s).
+                    </p>
+                    <p class="small mb-0">
+                        Changes to contact information will affect all related records.
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+{% endblock %}

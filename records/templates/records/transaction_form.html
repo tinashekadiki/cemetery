@@ -1,0 +1,154 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Record Transaction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-cash-coin"></i>
+        Record Payment Transaction
+    </h1>
+    <p class="text-muted">
+        Create a new payment transaction record
+    </p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Transaction Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.reference_number.id_for_label }}" class="form-label">
+                                Reference Number <span class="text-danger">*</span>
+                            </label>
+                            {{ form.reference_number }}
+                            {% if form.reference_number.errors %}
+                            <div class="text-danger small mt-1">{{ form.reference_number.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Auto-generated if left blank</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.transaction_date.id_for_label }}" class="form-label">
+                                Transaction Date <span class="text-danger">*</span>
+                            </label>
+                            {{ form.transaction_date }}
+                            {% if form.transaction_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.transaction_date.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.invoice.id_for_label }}" class="form-label">
+                            Invoice <span class="text-danger">*</span>
+                        </label>
+                        {{ form.invoice }}
+                        {% if form.invoice.errors %}
+                        <div class="text-danger small mt-1">{{ form.invoice.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Select the invoice this payment is for</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.amount.id_for_label }}" class="form-label">
+                                Amount <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.amount }}
+                            </div>
+                            {% if form.amount.errors %}
+                            <div class="text-danger small mt-1">{{ form.amount.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.payment_method.id_for_label }}" class="form-label">
+                                Payment Method <span class="text-danger">*</span>
+                            </label>
+                            {{ form.payment_method }}
+                            {% if form.payment_method.errors %}
+                            <div class="text-danger small mt-1">{{ form.payment_method.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">
+                            Notes
+                        </label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                        <div class="text-danger small mt-1">{{ form.notes.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Additional payment information (check number, card last 4 digits, etc.)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'transaction_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Record Transaction
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small mb-0">
+                        <li class="mb-2">Reference number should be unique for each transaction</li>
+                        <li class="mb-2">Transaction date is when payment was received</li>
+                        <li class="mb-2">Amount cannot exceed invoice balance</li>
+                        <li class="mb-2">Select appropriate payment method</li>
+                        <li class="mb-2">Invoice status auto-updates when fully paid</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-success">
+                <div class="card-body">
+                    <h6 class="text-success mb-2"><i class="bi bi-check-circle"></i> After Recording</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2">Receipt will be automatically generated</li>
+                        <li class="mb-2">Invoice balance will be updated</li>
+                        <li class="mb-2">Transaction appears in payment history</li>
+                        <li class="mb-0">You can print receipt for client</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Payment Methods</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2"><strong>Cash:</strong> Physical currency</li>
+                        <li class="mb-2"><strong>Card:</strong> Credit/Debit card</li>
+                        <li class="mb-2"><strong>Bank Transfer:</strong> Direct bank deposit</li>
+                        <li class="mb-0"><strong>Cheque:</strong> Check payment</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

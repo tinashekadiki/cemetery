@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+            @page { margin: 1cm; }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .company-info h1 {
+            font-size: 28px;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .company-info p {
+            font-size: 12px;
+            color: #666;
+            margin: 2px 0;
+        }
+
+        .invoice-title {
+            text-align: right;
+        }
+
+        .invoice-title h2 {
+            font-size: 36px;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .invoice-title p {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .detail-section h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #667eea;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+
+        .detail-section p {
+            font-size: 13px;
+            margin: 5px 0;
+        }
+
+        .detail-section strong {
+            display: inline-block;
+            width: 100px;
+            color: #555;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+
+        .items-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .items-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .items-table th.text-right,
+        .items-table td.text-right {
+            text-align: right;
+        }
+
+        .items-table tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .items-table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .items-table td {
+            padding: 12px;
+            font-size: 13px;
+        }
+
+        .totals-section {
+            margin-left: auto;
+            width: 350px;
+            border-top: 2px solid #667eea;
+            padding-top: 15px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .total-row.grand-total {
+            font-size: 18px;
+            font-weight: 700;
+            color: #667eea;
+            border-top: 2px solid #667eea;
+            padding-top: 12px;
+            margin-top: 8px;
+        }
+
+        .total-row.balance-due {
+            font-size: 20px;
+            font-weight: 700;
+            color: #d32f2f;
+            background-color: #ffebee;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+
+        .payment-info {
+            background-color: #f5f5f5;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+
+        .payment-info h3 {
+            font-size: 14px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .payment-info p {
+            font-size: 12px;
+            margin: 5px 0;
+        }
+
+        .notes-section {
+            background-color: #fff9e6;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin-bottom: 30px;
+        }
+
+        .notes-section h3 {
+            font-size: 13px;
+            color: #f57c00;
+            margin-bottom: 8px;
+        }
+
+        .notes-section p {
+            font-size: 12px;
+            color: #555;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-paid { background-color: #d4edda; color: #155724; }
+        .status-overdue { background-color: #f8d7da; color: #721c24; }
+
+        .footer {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            font-size: 11px;
+            color: #999;
+        }
+
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .print-button:hover {
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <button onclick="window.print()" class="print-button no-print">🖨️ Print Invoice</button>
+
+    <div class="invoice-header">
+        <div class="company-info">
+            <h1>Cemetery Management System</h1>
+            <p>Professional Cemetery Services</p>
+            <p>123 Cemetery Road, City, State ZIP</p>
+            <p>Phone: (555) 123-4567</p>
+            <p>Email: info@cemetery.com</p>
+        </div>
+        <div class="invoice-title">
+            <h2>INVOICE</h2>
+            <p><strong>{{ invoice.invoice_number }}</strong></p>
+            <p>
+                <span class="status-badge status-{{ invoice.status }}">{{ invoice.get_status_display }}</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="invoice-details">
+        <div class="detail-section">
+            <h3>Bill To</h3>
+            <p><strong>{{ invoice.informant.name }}</strong></p>
+            <p>Contact: {{ invoice.informant.contact }}</p>
+            {% if invoice.informant.id_number %}
+            <p>ID: {{ invoice.informant.id_number }}</p>
+            {% endif %}
+            <p>Relation: {{ invoice.informant.relation }}</p>
+        </div>
+
+        <div class="detail-section">
+            <h3>Invoice Details</h3>
+            <p><strong>Issue Date:</strong> {{ invoice.issue_date|date:"F d, Y" }}</p>
+            <p><strong>Due Date:</strong> {{ invoice.due_date|date:"F d, Y" }}</p>
+            {% if invoice.deceased %}
+            <p><strong>Deceased:</strong> {{ invoice.deceased.name }}</p>
+            <p><strong>Graveyard:</strong> {{ invoice.deceased.graveyard.name }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in invoice.invoiceline_set.all %}
+            <tr>
+                <td>{{ item.description }}</td>
+                <td class="text-right">{{ item.quantity|floatformat:0 }}</td>
+                <td class="text-right">${{ item.unit_price|floatformat:2 }}</td>
+                <td class="text-right"><strong>${{ item.amount|floatformat:2 }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="totals-section">
+        <div class="total-row">
+            <span>Subtotal:</span>
+            <span>${{ invoice.total_amount|floatformat:2 }}</span>
+        </div>
+        {% if invoice.amount_paid > 0 %}
+        <div class="total-row">
+            <span>Payments Received:</span>
+            <span style="color: #4caf50;">-${{ invoice.amount_paid|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        <div class="total-row grand-total">
+            <span>Total Amount:</span>
+            <span>${{ invoice.total_amount|floatformat:2 }}</span>
+        </div>
+        {% if invoice.balance_due > 0 %}
+        <div class="total-row balance-due">
+            <span>Balance Due:</span>
+            <span>${{ invoice.balance_due|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if invoice.notes %}
+    <div class="notes-section">
+        <h3>Notes / Payment Terms</h3>
+        <p>{{ invoice.notes|linebreaks }}</p>
+    </div>
+    {% endif %}
+
+    <div class="payment-info">
+        <h3>Payment Information</h3>
+        <p><strong>Payment Methods Accepted:</strong> Cash, Credit/Debit Card, Bank Transfer, Cheque</p>
+        <p><strong>Bank Details:</strong> Bank Name | Account: 123456789 | Routing: 987654321</p>
+        <p><strong>Make Cheques Payable To:</strong> Cemetery Management System</p>
+    </div>
+
+    <div class="footer">
+        <p>Thank you for your business</p>
+        <p>This is a computer-generated invoice and is valid without signature</p>
+        <p>Generated on {{ now|date:"F d, Y H:i" }}</p>
+    </div>
+</body>
+</html>

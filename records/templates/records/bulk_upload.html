@@ -1,0 +1,259 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Bulk Upload{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-cloud-upload"></i>
+        Bulk Upload Records
+    </h1>
+    <p class="text-muted">
+        Import multiple records from CSV or Excel files
+    </p>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Select Record Type</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card border-primary text-center h-100 upload-type-card" data-type="deceased">
+                            <div class="card-body">
+                                <i class="bi bi-people fs-1 text-primary mb-3"></i>
+                                <h5>Deceased Records</h5>
+                                <p class="small text-muted">Upload deceased persons data</p>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectUploadType('deceased')">
+                                    Select
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-success text-center h-100 upload-type-card" data-type="gravestand">
+                            <div class="card-body">
+                                <i class="bi bi-grid-3x3 fs-1 text-success mb-3"></i>
+                                <h5>Grave Stands</h5>
+                                <p class="small text-muted">Upload grave stand data</p>
+                                <button type="button" class="btn btn-outline-success btn-sm" onclick="selectUploadType('gravestand')">
+                                    Select
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-info text-center h-100 upload-type-card" data-type="informant">
+                            <div class="card-body">
+                                <i class="bi bi-person-badge fs-1 text-info mb-3"></i>
+                                <h5>Informants</h5>
+                                <p class="small text-muted">Upload informant data</p>
+                                <button type="button" class="btn btn-outline-info btn-sm" onclick="selectUploadType('informant')">
+                                    Select
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4" id="uploadFormCard" style="display: none;">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Upload File</h5>
+                <span class="badge bg-primary" id="selectedType"></span>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="bulkUploadForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="upload_type" id="uploadType">
+
+                    <div class="mb-4">
+                        <label for="file" class="form-label">
+                            Select CSV or Excel File <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" name="file" id="file" class="form-control" accept=".csv,.xlsx,.xls" required>
+                        <div class="form-text">Supported formats: CSV (.csv), Excel (.xlsx, .xls)</div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Before uploading:</strong> Download the template file below and ensure your data matches
+                        the required format exactly.
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" id="downloadTemplate">
+                            <i class="bi bi-download"></i> Download Template
+                        </button>
+                        <div>
+                            <button type="button" class="btn btn-secondary" onclick="resetUpload()">
+                                <i class="bi bi-arrow-left"></i> Back
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-cloud-upload"></i> Upload File
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if upload_results %}
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Upload Results</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="card border-success">
+                            <div class="card-body text-center">
+                                <i class="bi bi-check-circle fs-2 text-success"></i>
+                                <h3 class="mb-0">{{ upload_results.success }}</h3>
+                                <small class="text-muted">Successful</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-danger">
+                            <div class="card-body text-center">
+                                <i class="bi bi-x-circle fs-2 text-danger"></i>
+                                <h3 class="mb-0">{{ upload_results.errors|length }}</h3>
+                                <small class="text-muted">Failed</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-info">
+                            <div class="card-body text-center">
+                                <i class="bi bi-file-earmark fs-2 text-info"></i>
+                                <h3 class="mb-0">{{ upload_results.total }}</h3>
+                                <small class="text-muted">Total Rows</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if upload_results.errors %}
+                <div class="alert alert-danger">
+                    <h6><i class="bi bi-exclamation-triangle me-2"></i>Errors Found</h6>
+                    <ul class="mb-0 small">
+                        {% for error in upload_results.errors %}
+                        <li>Row {{ error.row }}: {{ error.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% else %}
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle me-2"></i>
+                    <strong>Success!</strong> All records were uploaded successfully.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light mb-3">
+            <div class="card-body">
+                <h6 class="mb-3"><i class="bi bi-info-circle"></i> How It Works</h6>
+                <ol class="small mb-0 ps-3">
+                    <li class="mb-2">Select the type of records to upload</li>
+                    <li class="mb-2">Download the template file</li>
+                    <li class="mb-2">Fill in your data following the format</li>
+                    <li class="mb-2">Upload the completed file</li>
+                    <li class="mb-0">Review results and fix any errors</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="card border-warning mb-3">
+            <div class="card-body">
+                <h6 class="text-warning mb-2"><i class="bi bi-exclamation-triangle"></i> Important Notes</h6>
+                <ul class="small mb-0 ps-3">
+                    <li class="mb-2">Do not modify column headers in template</li>
+                    <li class="mb-2">Required fields must not be empty</li>
+                    <li class="mb-2">Date format: YYYY-MM-DD</li>
+                    <li class="mb-2">ID numbers must be unique</li>
+                    <li class="mb-2">Maximum file size: 10MB</li>
+                    <li class="mb-0">Invalid rows will be skipped</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card border-info">
+            <div class="card-body">
+                <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Tips</h6>
+                <ul class="small mb-0 ps-3">
+                    <li class="mb-2">Test with a small file first</li>
+                    <li class="mb-2">Create informants before uploading deceased</li>
+                    <li class="mb-2">Create graveyards before uploading grave stands</li>
+                    <li class="mb-2">Review error messages carefully</li>
+                    <li class="mb-0">Keep backup of original data</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectUploadType(type) {
+    document.getElementById('uploadType').value = type;
+    document.getElementById('selectedType').textContent = type.charAt(0).toUpperCase() + type.slice(1) + ' Records';
+    document.getElementById('uploadFormCard').style.display = 'block';
+
+    // Scroll to upload form
+    document.getElementById('uploadFormCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function resetUpload() {
+    document.getElementById('uploadFormCard').style.display = 'none';
+    document.getElementById('bulkUploadForm').reset();
+}
+
+document.getElementById('downloadTemplate')?.addEventListener('click', function() {
+    const type = document.getElementById('uploadType').value;
+    if (type) {
+        window.location.href = `/download-template/${type}/`;
+    }
+});
+
+// Add file validation
+document.getElementById('file')?.addEventListener('change', function() {
+    const file = this.files[0];
+    if (file) {
+        const validTypes = ['.csv', '.xlsx', '.xls'];
+        const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+
+        if (!validTypes.includes(fileExtension)) {
+            alert('Please select a valid file type: CSV, XLSX, or XLS');
+            this.value = '';
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            alert('File size must be less than 10MB');
+            this.value = '';
+            return;
+        }
+    }
+});
+</script>
+
+<style>
+.upload-type-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.upload-type-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+</style>
+{% endblock %}

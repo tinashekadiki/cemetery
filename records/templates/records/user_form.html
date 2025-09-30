@@ -1,0 +1,203 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{% if user_detail %}Edit User{% else %}Create User{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-person-{% if user_detail %}gear{% else %}plus{% endif %}"></i>
+        {% if user_detail %}Edit User - {{ user_detail.username }}{% else %}Create New User{% endif %}
+    </h1>
+    <p class="text-muted">
+        {% if user_detail %}Update user account and permissions{% else %}Add a new user to the system{% endif %}
+    </p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">User Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="{{ form.username.id_for_label }}" class="form-label">
+                            Username <span class="text-danger">*</span>
+                        </label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                                First Name
+                            </label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                            <div class="text-danger small mt-1">{{ form.first_name.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                                Last Name
+                            </label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                            <div class="text-danger small mt-1">{{ form.last_name.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.email.id_for_label }}" class="form-label">
+                            Email Address
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <div class="text-danger small mt-1">{{ form.email.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if not user_detail %}
+                    <div class="mb-3">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label">
+                            Password <span class="text-danger">*</span>
+                        </label>
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}
+                        <div class="text-danger small mt-1">{{ form.password1.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Password must be at least 8 characters</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label">
+                            Confirm Password <span class="text-danger">*</span>
+                        </label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                        <div class="text-danger small mt-1">{{ form.password2.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-shield-check"></i> Permissions & Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                {{ form.is_active }}
+                                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                    <strong>Active</strong><br>
+                                    <small class="text-muted">User can login</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                {{ form.is_staff }}
+                                <label class="form-check-label" for="{{ form.is_staff.id_for_label }}">
+                                    <strong>Staff Status</strong><br>
+                                    <small class="text-muted">Access admin site</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                {{ form.is_superuser }}
+                                <label class="form-check-label" for="{{ form.is_superuser.id_for_label }}">
+                                    <strong>Superuser</strong><br>
+                                    <small class="text-muted">All permissions</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.groups.id_for_label }}" class="form-label">
+                            <i class="bi bi-people me-1"></i> Groups
+                        </label>
+                        {{ form.groups }}
+                        {% if form.groups.errors %}
+                        <div class="text-danger small mt-1">{{ form.groups.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">
+                            Hold down "Control", or "Command" on a Mac, to select more than one.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'user_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> {% if user_detail %}Update User{% else %}Create User{% endif %}
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small mb-0">
+                        <li class="mb-2">Username must be unique and cannot be changed easily</li>
+                        <li class="mb-2">Email is optional but recommended for notifications</li>
+                        <li class="mb-2">Inactive users cannot login to the system</li>
+                        <li class="mb-2">Staff status allows access to admin interface</li>
+                        <li class="mb-2">Superusers have all permissions automatically</li>
+                        <li class="mb-2">Groups provide predefined permission sets</li>
+                    </ul>
+                </div>
+            </div>
+
+            {% if user_detail %}
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Password Reset</h6>
+                    <p class="small mb-3">
+                        To change the password for this user, use the password reset functionality.
+                    </p>
+                    <a href="{% url 'user_password_reset' user_detail.pk %}" class="btn btn-outline-info btn-sm w-100">
+                        <i class="bi bi-key"></i> Reset Password
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div class="card mt-3 border-success">
+                <div class="card-body">
+                    <h6 class="text-success mb-2"><i class="bi bi-check-circle"></i> After Creation</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2">User will receive account details</li>
+                        <li class="mb-2">Activate account if needed</li>
+                        <li class="mb-2">Assign appropriate groups/permissions</li>
+                        <li class="mb-0">User can login immediately if active</li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+{% endblock %}

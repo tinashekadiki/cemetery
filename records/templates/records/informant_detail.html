@@ -1,0 +1,107 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{{ informant.name }} - Cemetery System{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-person-badge"></i> {{ informant.name }}</h1>
+        <p class="text-muted mb-0">Informant Details</p>
+    </div>
+    <div class="btn-group">
+        <a href="{% url 'informant_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        {% if perms.records.change_informant %}
+        <a href="{% url 'informant_update' informant.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Contact Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="40%">Full Name:</th>
+                        <td><strong>{{ informant.name }}</strong></td>
+                    </tr>
+                    {% if informant.id_number %}
+                    <tr>
+                        <th>ID Number:</th>
+                        <td><code>{{ informant.id_number }}</code></td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Contact Number:</th>
+                        <td><i class="bi bi-telephone"></i> {{ informant.contact }}</td>
+                    </tr>
+                    <tr>
+                        <th>Relation:</th>
+                        <td><span class="badge bg-secondary fs-6">{{ informant.relation }}</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> System Information</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>Total Related Records:</strong>
+                    <span class="badge bg-primary">{{ informant.deceased_set.count }}</span>
+                </p>
+                <p class="mb-2"><strong>Created:</strong> {{ informant.created_at|date:"F d, Y H:i" }}</p>
+                <p class="mb-0"><strong>Last Updated:</strong> {{ informant.updated_at|date:"F d, Y H:i" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-people"></i> Related Deceased Records</h5>
+                <span class="badge bg-primary">{{ informant.deceased_set.count }}</span>
+            </div>
+            <div class="card-body">
+                {% if informant.deceased_set.all %}
+                <div class="list-group list-group-flush">
+                    {% for deceased in informant.deceased_set.all %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ deceased.name }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-card-text"></i> ID: {{ deceased.id_number }}<br>
+                                    <i class="bi bi-calendar-x"></i> Died: {{ deceased.date_of_death|date:"M d, Y" }}<br>
+                                    <i class="bi bi-geo-alt"></i> {{ deceased.graveyard.name }}
+                                    {% if deceased.grave_stand %}
+                                    - <span class="badge bg-success">Stand {{ deceased.grave_stand.stand_number }}</span>
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <a href="{% url 'deceased_detail' deceased.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-inbox fs-3 text-muted d-block mb-2"></i>
+                    <p class="text-muted mb-0">No deceased records associated with this informant.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

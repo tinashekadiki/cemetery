@@ -1,0 +1,182 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{{ deceased.name }} - Cemetery System{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-person"></i> {{ deceased.name }}</h1>
+        <p class="text-muted mb-0">ID: {{ deceased.id_number }}</p>
+    </div>
+    <div class="btn-group">
+        <a href="{% url 'deceased_list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        {% if perms.records.change_deceased %}
+        <a href="{% url 'deceased_update' deceased.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="40%">Full Name:</th>
+                        <td><strong>{{ deceased.name }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>ID Number:</th>
+                        <td><code>{{ deceased.id_number }}</code></td>
+                    </tr>
+                    {% if deceased.date_of_birth %}
+                    <tr>
+                        <th>Date of Birth:</th>
+                        <td>{{ deceased.date_of_birth|date:"F d, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Date of Death:</th>
+                        <td><strong class="text-danger">{{ deceased.date_of_death|date:"F d, Y" }}</strong></td>
+                    </tr>
+                    {% if deceased.burial_date %}
+                    <tr>
+                        <th>Burial Date:</th>
+                        <td>{{ deceased.burial_date|date:"F d, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Cause of Death:</th>
+                        <td>{{ deceased.cause_of_death }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if deceased.informant %}
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-person-badge"></i> Informant Details</h5>
+            </div>
+            <div class="card-body">
+                <h6>{{ deceased.informant.name }}</h6>
+                <p class="mb-1"><i class="bi bi-telephone"></i> {{ deceased.informant.contact }}</p>
+                <p class="mb-3"><i class="bi bi-people"></i> Relation: {{ deceased.informant.relation }}</p>
+                <a href="{% url 'informant_detail' deceased.informant.pk %}" class="btn btn-sm btn-outline-primary">
+                    View Full Profile
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Burial Location</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <th width="40%">Graveyard:</th>
+                        <td>{{ deceased.graveyard.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Graveyard Number:</th>
+                        <td><code>{{ deceased.graveyard.number }}</code></td>
+                    </tr>
+                    <tr>
+                        <th>Grave Stand:</th>
+                        <td>
+                            {% if deceased.grave_stand %}
+                            <span class="badge bg-success fs-6">{{ deceased.grave_stand.stand_number }}</span>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    Section: {{ deceased.grave_stand.section }}<br>
+                                    Size: {{ deceased.grave_stand.size }}
+                                </small>
+                            </div>
+                            <a href="{% url 'gravestand_detail' deceased.grave_stand.pk %}" class="btn btn-sm btn-outline-info mt-2">
+                                View Grave Details
+                            </a>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Not Assigned</span>
+                            {% if perms.records.change_deceased %}
+                            <div class="mt-2">
+                                <a href="{% url 'assign_grave' %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-link-45deg"></i> Assign Grave
+                                </a>
+                            </div>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        {% if activities %}
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Activities</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for activity in activities %}
+                    <li class="list-group-item">
+                        <strong>{{ activity.get_activity_type_display }}</strong><br>
+                        <small class="text-muted">{{ activity.activity_date|date:"F d, Y" }}</small>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if invoices %}
+        <div class="card mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-receipt"></i> Related Invoices</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for invoice in invoices %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ invoice.invoice_number }}</strong><br>
+                            <small class="text-muted">{{ invoice.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <div>
+                            {% if invoice.status == 'paid' %}
+                            <span class="badge bg-success">Paid</span>
+                            {% elif invoice.status == 'pending' %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% else %}
+                            <span class="badge bg-danger">Overdue</span>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <small class="text-muted">
+            Created: {{ deceased.created_at|date:"F d, Y H:i" }} |
+            Last Updated: {{ deceased.updated_at|date:"F d, Y H:i" }}
+        </small>
+    </div>
+</div>
+{% endblock %}

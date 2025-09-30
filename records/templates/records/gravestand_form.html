@@ -1,0 +1,139 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Grave Stand{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-grid-3x3"></i>
+        {% if object %}Edit Grave Stand{% else %}Add New Grave Stand{% endif %}
+    </h1>
+    <p class="text-muted">
+        {% if object %}Update grave stand information{% else %}Create a new grave stand entry{% endif %}
+    </p>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.stand_number.id_for_label }}" class="form-label">
+                                Stand Number <span class="text-danger">*</span>
+                            </label>
+                            {{ form.stand_number }}
+                            {% if form.stand_number.errors %}
+                            <div class="text-danger small mt-1">{{ form.stand_number.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Unique identifier for this grave stand</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.section.id_for_label }}" class="form-label">
+                                Section <span class="text-danger">*</span>
+                            </label>
+                            {{ form.section }}
+                            {% if form.section.errors %}
+                            <div class="text-danger small mt-1">{{ form.section.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Cemetery section (e.g., Section A, B, C)</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.size.id_for_label }}" class="form-label">
+                                Size <span class="text-danger">*</span>
+                            </label>
+                            {{ form.size }}
+                            {% if form.size.errors %}
+                            <div class="text-danger small mt-1">{{ form.size.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">e.g., Single, Double, Family</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.status.id_for_label }}" class="form-label">
+                                Status <span class="text-danger">*</span>
+                            </label>
+                            {{ form.status }}
+                            {% if form.status.errors %}
+                            <div class="text-danger small mt-1">{{ form.status.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.price.id_for_label }}" class="form-label">
+                                Price <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.price }}
+                            </div>
+                            {% if form.price.errors %}
+                            <div class="text-danger small mt-1">{{ form.price.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.graveyard.id_for_label }}" class="form-label">
+                                Graveyard <span class="text-danger">*</span>
+                            </label>
+                            {{ form.graveyard }}
+                            {% if form.graveyard.errors %}
+                            <div class="text-danger small mt-1">{{ form.graveyard.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                        <a href="{% url 'gravestand_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> {% if object %}Update{% else %}Create{% endif %} Grave Stand
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                <ul class="small mb-0">
+                    <li class="mb-2">Stand number must be unique across all grave stands</li>
+                    <li class="mb-2">Use consistent section naming (e.g., Section A, Section B)</li>
+                    <li class="mb-2">Price should include all base fees</li>
+                    <li class="mb-2">Status will auto-update when assigned to deceased</li>
+                </ul>
+            </div>
+        </div>
+
+        {% if object %}
+        <div class="card mt-3 border-warning">
+            <div class="card-body">
+                <h6 class="text-warning mb-2"><i class="bi bi-exclamation-triangle"></i> Important</h6>
+                <p class="small mb-0">
+                    Changes to this grave stand may affect related deceased records if already assigned.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

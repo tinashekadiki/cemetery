@@ -1,0 +1,13 @@
+{% extends 'records/base.html' %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <input type="number" name="deceased_id" placeholder="Deceased ID" required>
+  <select name="activity_type">
+    <option value="tombstone_installation">Tombstone Installation</option>
+    <option value="renewal">Renewal</option>
+  </select>
+  <input type="date" name="activity_date" required>
+  <button type="submit">Log Activity</button>
+</form>
+{% endblock %}

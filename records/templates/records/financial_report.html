@@ -1,0 +1,363 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Financial Report{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-graph-up"></i> Financial Report</h1>
+        <p class="text-muted mb-0">Cemetery revenue and transaction analysis</p>
+    </div>
+    <button onclick="window.print()" class="btn btn-secondary">
+        <i class="bi bi-printer"></i> Print Report
+    </button>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">From Date</label>
+                <input type="date" name="from_date" class="form-control" value="{{ request.GET.from_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">To Date</label>
+                <input type="date" name="to_date" class="form-control" value="{{ request.GET.to_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Report Type</label>
+                <select name="report_type" class="form-select">
+                    <option value="summary" {% if request.GET.report_type == 'summary' %}selected{% endif %}>Summary</option>
+                    <option value="detailed" {% if request.GET.report_type == 'detailed' %}selected{% endif %}>Detailed</option>
+                    <option value="by_method" {% if request.GET.report_type == 'by_method' %}selected{% endif %}>By Payment Method</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-filter"></i> Generate Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-cash-coin fs-2 text-success mb-2"></i>
+                <h3 class="mb-0">${{ total_revenue|floatformat:2 }}</h3>
+                <small class="text-muted">Total Revenue</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-receipt fs-2 text-primary mb-2"></i>
+                <h3 class="mb-0">{{ total_invoices }}</h3>
+                <small class="text-muted">Total Invoices</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-check-circle fs-2 text-info mb-2"></i>
+                <h3 class="mb-0">{{ paid_invoices }}</h3>
+                <small class="text-muted">Paid Invoices</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-exclamation-triangle fs-2 text-warning mb-2"></i>
+                <h3 class="mb-0">${{ outstanding_balance|floatformat:2 }}</h3>
+                <small class="text-muted">Outstanding</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Revenue Trend</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueTrendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Payment Methods</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="paymentMethodChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-calendar-month"></i> Monthly Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th class="text-end">Transactions</th>
+                                <th class="text-end">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month in monthly_data %}
+                            <tr>
+                                <td>{{ month.month_name }}</td>
+                                <td class="text-end"><span class="badge bg-info">{{ month.transaction_count }}</span></td>
+                                <td class="text-end"><strong>${{ month.revenue|floatformat:2 }}</strong></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">No data available for selected period</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-credit-card"></i> Payment Method Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th class="text-end">Count</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for method in payment_method_data %}
+                            <tr>
+                                <td>
+                                    {% if method.method == 'cash' %}
+                                    <i class="bi bi-cash text-success"></i> Cash
+                                    {% elif method.method == 'card' %}
+                                    <i class="bi bi-credit-card text-primary"></i> Card
+                                    {% elif method.method == 'bank_transfer' %}
+                                    <i class="bi bi-bank text-info"></i> Bank Transfer
+                                    {% elif method.method == 'cheque' %}
+                                    <i class="bi bi-wallet2 text-warning"></i> Cheque
+                                    {% endif %}
+                                </td>
+                                <td class="text-end"><span class="badge bg-secondary">{{ method.count }}</span></td>
+                                <td class="text-end"><strong>${{ method.total|floatformat:2 }}</strong></td>
+                                <td class="text-end">{{ method.percentage|floatformat:1 }}%</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No transactions in selected period</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-receipt"></i> Invoice Status Summary</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <h4 class="text-warning mb-1">{{ pending_invoices }}</h4>
+                    <small class="text-muted">Pending</small>
+                    <p class="mb-0 mt-2"><small>${{ pending_amount|floatformat:2 }}</small></p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <h4 class="text-success mb-1">{{ paid_invoices }}</h4>
+                    <small class="text-muted">Paid</small>
+                    <p class="mb-0 mt-2"><small>${{ paid_amount|floatformat:2 }}</small></p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <h4 class="text-danger mb-1">{{ overdue_invoices }}</h4>
+                    <small class="text-muted">Overdue</small>
+                    <p class="mb-0 mt-2"><small>${{ overdue_amount|floatformat:2 }}</small></p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="p-3 bg-light rounded text-center">
+                    <h4 class="text-primary mb-1">{{ total_invoices }}</h4>
+                    <small class="text-muted">Total</small>
+                    <p class="mb-0 mt-2"><small>${{ total_invoiced|floatformat:2 }}</small></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-list-check"></i> Recent Transactions</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reference</th>
+                        <th>Invoice</th>
+                        <th>Client</th>
+                        <th>Method</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in recent_transactions %}
+                    <tr>
+                        <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                        <td><code class="small">{{ transaction.reference_number }}</code></td>
+                        <td><small>{{ transaction.invoice.invoice_number }}</small></td>
+                        <td><small>{{ transaction.invoice.informant.name }}</small></td>
+                        <td>
+                            {% if transaction.payment_method == 'cash' %}
+                            <span class="badge bg-success">Cash</span>
+                            {% elif transaction.payment_method == 'card' %}
+                            <span class="badge bg-primary">Card</span>
+                            {% elif transaction.payment_method == 'bank_transfer' %}
+                            <span class="badge bg-info">Bank</span>
+                            {% elif transaction.payment_method == 'cheque' %}
+                            <span class="badge bg-warning">Cheque</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end"><strong>${{ transaction.amount|floatformat:2 }}</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No transactions in selected period</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Revenue Trend Chart
+const revenueTrendCtx = document.getElementById('revenueTrendChart');
+if (revenueTrendCtx) {
+    new Chart(revenueTrendCtx, {
+        type: 'line',
+        data: {
+            labels: {{ revenue_trend_labels|safe }},
+            datasets: [{
+                label: 'Revenue',
+                data: {{ revenue_trend_data|safe }},
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '$' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Payment Method Chart
+const paymentMethodCtx = document.getElementById('paymentMethodChart');
+if (paymentMethodCtx) {
+    new Chart(paymentMethodCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ payment_method_labels|safe }},
+            datasets: [{
+                data: {{ payment_method_values|safe }},
+                backgroundColor: [
+                    '#4caf50',
+                    '#2196f3',
+                    '#00bcd4',
+                    '#ffc107'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.parsed || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return label + ': $' + value.toFixed(2) + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

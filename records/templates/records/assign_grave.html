@@ -1,0 +1,128 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Assign Grave{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-link-45deg"></i>
+        Assign Grave to Deceased
+    </h1>
+    <p class="text-muted">
+        Link a deceased person to an available grave stand
+    </p>
+</div>
+
+<form method="post" novalidate id="assignGraveForm">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Assignment Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <label for="{{ form.deceased.id_for_label }}" class="form-label">
+                            Select Deceased Person <span class="text-danger">*</span>
+                        </label>
+                        {{ form.deceased }}
+                        {% if form.deceased.errors %}
+                        <div class="text-danger small mt-1">{{ form.deceased.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Only deceased persons without assigned graves are shown</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.grave_stand.id_for_label }}" class="form-label">
+                            Select Grave Stand <span class="text-danger">*</span>
+                        </label>
+                        {{ form.grave_stand }}
+                        {% if form.grave_stand.errors %}
+                        <div class="text-danger small mt-1">{{ form.grave_stand.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Only available grave stands are shown</div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Important:</strong> Once assigned, the grave stand status will automatically change to "Occupied"
+                        and cannot be assigned to another deceased person unless unassigned first.
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'deceased_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-link-45deg"></i> Assign Grave
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Assignment Process</h6>
+                    <ol class="small mb-0 ps-3">
+                        <li class="mb-2">Select the deceased person without a grave</li>
+                        <li class="mb-2">Pick an available grave stand from the list</li>
+                        <li class="mb-0">Submit to complete assignment</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-warning">
+                <div class="card-body">
+                    <h6 class="text-warning mb-2"><i class="bi bi-exclamation-triangle"></i> Important Rules</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2">Deceased person must not already have a grave assigned</li>
+                        <li class="mb-2">Grave stand must be available (not occupied)</li>
+                        <li class="mb-2">One grave can only be assigned to one deceased person</li>
+                        <li class="mb-0">Assignment creates permanent record</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-success">
+                <div class="card-body">
+                    <h6 class="text-success mb-2"><i class="bi bi-check-circle"></i> After Assignment</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2">Grave stand status changes to "Occupied"</li>
+                        <li class="mb-2">Deceased record shows grave location</li>
+                        <li class="mb-2">You can generate invoices for the burial</li>
+                        <li class="mb-0">Record maintenance activities</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Quick Stats</h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small">Available Graves:</span>
+                        <span class="badge bg-success">{{ available_graves }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small">Unassigned Deceased:</span>
+                        <span class="badge bg-warning">{{ unassigned_deceased }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="small">Total Graveyards:</span>
+                        <span class="badge bg-info">{{ total_graveyards }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

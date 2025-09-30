@@ -1,0 +1,183 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Quotes{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-file-earmark-text"></i> Quotes</h1>
+        <p class="text-muted mb-0">Manage cemetery service quotes</p>
+    </div>
+    {% if perms.records.add_quote %}
+    <a href="{% url 'quote_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Create Quote
+    </a>
+    {% endif %}
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-file-earmark-text fs-2 text-info mb-2"></i>
+                <h3 class="mb-0">{{ total_quotes }}</h3>
+                <small class="text-muted">Total Quotes</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-hourglass-split fs-2 text-warning mb-2"></i>
+                <h3 class="mb-0">{{ pending_quotes }}</h3>
+                <small class="text-muted">Pending</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-check-circle fs-2 text-success mb-2"></i>
+                <h3 class="mb-0">{{ accepted_quotes }}</h3>
+                <small class="text-muted">Accepted</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-danger">
+            <div class="card-body text-center">
+                <i class="bi bi-x-circle fs-2 text-danger mb-2"></i>
+                <h3 class="mb-0">{{ rejected_quotes }}</h3>
+                <small class="text-muted">Rejected</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small">Search by Number or Client</label>
+                <input type="text" name="search" class="form-control" placeholder="Enter quote number or client name..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="accepted" {% if request.GET.status == 'accepted' %}selected{% endif %}>Accepted</option>
+                    <option value="rejected" {% if request.GET.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">&nbsp;</label>
+                <a href="{% url 'quote_list' %}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Quote Number</th>
+                        <th>Client</th>
+                        <th>Issue Date</th>
+                        <th>Valid Until</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for quote in page_obj %}
+                    <tr>
+                        <td><code>{{ quote.quote_number }}</code></td>
+                        <td><strong>{{ quote.informant.name }}</strong></td>
+                        <td>{{ quote.issue_date|date:"M d, Y" }}</td>
+                        <td>
+                            {% if quote.valid_until %}
+                            {{ quote.valid_until|date:"M d, Y" }}
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>${{ quote.total_amount|floatformat:2 }}</strong></td>
+                        <td>
+                            {% if quote.status == 'pending' %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% elif quote.status == 'accepted' %}
+                            <span class="badge bg-success">Accepted</span>
+                            {% elif quote.status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'quote_detail' quote.pk %}" class="btn btn-outline-info" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if perms.records.change_quote %}
+                                <a href="{% url 'quote_update' quote.pk %}" class="btn btn-outline-warning" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <p class="text-muted">No quotes found.</p>
+                            {% if perms.records.add_quote %}
+                            <a href="{% url 'quote_create' %}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle"></i> Create First Quote
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

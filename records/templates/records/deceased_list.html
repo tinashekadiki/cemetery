@@ -1,0 +1,133 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Deceased Records{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-people"></i> Deceased Records</h1>
+        <p class="text-muted mb-0">Manage deceased persons database</p>
+    </div>
+    {% if perms.records.add_deceased %}
+    <a href="{% url 'deceased_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add Deceased Record
+    </a>
+    {% endif %}
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small">Search by Name or ID</label>
+                <input type="text" name="search" class="form-control" placeholder="Enter name or ID number..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">&nbsp;</label>
+                <a href="{% url 'deceased_list' %}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>ID Number</th>
+                        <th>Date of Death</th>
+                        <th>Graveyard</th>
+                        <th>Grave Stand</th>
+                        <th>Informant</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deceased in page_obj %}
+                    <tr>
+                        <td><strong>{{ deceased.name }}</strong></td>
+                        <td><code class="small">{{ deceased.id_number }}</code></td>
+                        <td>{{ deceased.date_of_death|date:"M d, Y" }}</td>
+                        <td><small class="text-muted">{{ deceased.graveyard.name }}</small></td>
+                        <td>
+                            {% if deceased.grave_stand %}
+                            <span class="badge bg-info">{{ deceased.grave_stand.stand_number }}</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Not Assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if deceased.informant %}
+                            <small class="text-muted">{{ deceased.informant.name }}</small>
+                            {% else %}
+                            <small class="text-muted">—</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'deceased_detail' deceased.pk %}" class="btn btn-outline-info" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if perms.records.change_deceased %}
+                                <a href="{% url 'deceased_update' deceased.pk %}" class="btn btn-outline-warning" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <p class="text-muted">No deceased records found.</p>
+                            {% if perms.records.add_deceased %}
+                            <a href="{% url 'deceased_create' %}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle"></i> Add First Record
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

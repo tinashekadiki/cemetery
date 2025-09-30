@@ -1,0 +1,181 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Transactions{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-cash-coin"></i> Transactions</h1>
+        <p class="text-muted mb-0">Track payment transactions</p>
+    </div>
+    {% if perms.records.add_transaction %}
+    <a href="{% url 'transaction_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Record Transaction
+    </a>
+    {% endif %}
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <i class="bi bi-cash-coin fs-2 text-success mb-2"></i>
+                <h3 class="mb-0">${{ total_revenue|floatformat:2 }}</h3>
+                <small class="text-muted">Total Revenue</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-receipt fs-2 text-info mb-2"></i>
+                <h3 class="mb-0">{{ total_transactions }}</h3>
+                <small class="text-muted">Total Transactions</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-graph-up fs-2 text-primary mb-2"></i>
+                <h3 class="mb-0">${{ monthly_revenue|floatformat:2 }}</h3>
+                <small class="text-muted">This Month</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label small">Search by Reference</label>
+                <input type="text" name="search" class="form-control" placeholder="Enter reference number..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Payment Method</label>
+                <select name="method" class="form-select">
+                    <option value="">All Methods</option>
+                    <option value="cash" {% if request.GET.method == 'cash' %}selected{% endif %}>Cash</option>
+                    <option value="card" {% if request.GET.method == 'card' %}selected{% endif %}>Card</option>
+                    <option value="bank_transfer" {% if request.GET.method == 'bank_transfer' %}selected{% endif %}>Bank Transfer</option>
+                    <option value="cheque" {% if request.GET.method == 'cheque' %}selected{% endif %}>Cheque</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">From Date</label>
+                <input type="date" name="from_date" class="form-control" value="{{ request.GET.from_date }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">To Date</label>
+                <input type="date" name="to_date" class="form-control" value="{{ request.GET.to_date }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">&nbsp;</label>
+                <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reference Number</th>
+                        <th>Invoice</th>
+                        <th>Client</th>
+                        <th>Payment Method</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in page_obj %}
+                    <tr>
+                        <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                        <td><code>{{ transaction.reference_number }}</code></td>
+                        <td>
+                            <a href="{% url 'invoice_detail' transaction.invoice.pk %}">
+                                {{ transaction.invoice.invoice_number }}
+                            </a>
+                        </td>
+                        <td><strong>{{ transaction.invoice.informant.name }}</strong></td>
+                        <td>
+                            {% if transaction.payment_method == 'cash' %}
+                            <span class="badge bg-success"><i class="bi bi-cash"></i> Cash</span>
+                            {% elif transaction.payment_method == 'card' %}
+                            <span class="badge bg-primary"><i class="bi bi-credit-card"></i> Card</span>
+                            {% elif transaction.payment_method == 'bank_transfer' %}
+                            <span class="badge bg-info"><i class="bi bi-bank"></i> Bank Transfer</span>
+                            {% elif transaction.payment_method == 'cheque' %}
+                            <span class="badge bg-warning"><i class="bi bi-wallet2"></i> Cheque</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end"><strong class="text-success">${{ transaction.amount|floatformat:2 }}</strong></td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'transaction_detail' transaction.pk %}" class="btn btn-outline-info" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'transaction_receipt' transaction.pk %}" class="btn btn-outline-secondary" title="Print Receipt" target="_blank">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <p class="text-muted">No transactions found.</p>
+                            {% if perms.records.add_transaction %}
+                            <a href="{% url 'transaction_create' %}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle"></i> Record First Transaction
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.method %}&method={{ request.GET.method }}{% endif %}{% if request.GET.from_date %}&from_date={{ request.GET.from_date }}{% endif %}{% if request.GET.to_date %}&to_date={{ request.GET.to_date }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i> Previous
+                    </a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.method %}&method={{ request.GET.method }}{% endif %}{% if request.GET.from_date %}&from_date={{ request.GET.from_date }}{% endif %}{% if request.GET.to_date %}&to_date={{ request.GET.to_date }}{% endif %}">
+                        Next <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

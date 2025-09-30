@@ -1,0 +1,208 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}Grave Stands - Cemetery System{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-grid-3x3"></i> Grave Stands</h1>
+        <p class="text-muted mb-0">Manage cemetery grave stand inventory</p>
+    </div>
+    {% if perms.records.add_gravestand %}
+    <a href="{% url 'gravestand_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add Grave Stand
+    </a>
+    {% endif %}
+</div>
+
+<!-- Search and Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small">Search Stand Number</label>
+                <input type="text" name="search" class="form-control" placeholder="Enter stand number..."
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Section</label>
+                <select name="section" class="form-select">
+                    <option value="">All Sections</option>
+                    {% for section in sections %}
+                    <option value="{{ section }}" {% if request.GET.section == section %}selected{% endif %}>
+                        {{ section }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">&nbsp;</label>
+                <button type="submit" class="btn btn-secondary w-100">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Total Stands</h6>
+                <h3 class="mb-0">{{ page_obj.paginator.count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Available</h6>
+                <h3 class="mb-0">{{ page_obj.paginator.count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <h6 class="card-title text-white-50">Occupied</h6>
+                <h3 class="mb-0">0</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h6 class="card-title">Reserved</h6>
+                <h3 class="mb-0">0</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Stand Number</th>
+                        <th>Section</th>
+                        <th>Size</th>
+                        <th>Status</th>
+                        <th>Price</th>
+                        <th>Graveyard</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for gravestand in page_obj %}
+                    <tr>
+                        <td><strong>{{ gravestand.stand_number }}</strong></td>
+                        <td>{{ gravestand.section }}</td>
+                        <td>{{ gravestand.size }}</td>
+                        <td>
+                            {% if gravestand.status == 'available' %}
+                            <span class="badge bg-success">Available</span>
+                            {% elif gravestand.status == 'occupied' %}
+                            <span class="badge bg-danger">Occupied</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">Reserved</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>${{ gravestand.price|floatformat:2 }}</strong></td>
+                        <td>
+                            <small class="text-muted">{{ gravestand.graveyard.name }}</small>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'gravestand_detail' gravestand.pk %}"
+                                   class="btn btn-outline-info" title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if perms.records.change_gravestand %}
+                                <a href="{% url 'gravestand_update' gravestand.pk %}"
+                                   class="btn btn-outline-warning" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                                {% if perms.records.delete_gravestand %}
+                                <a href="{% url 'gravestand_delete' gravestand.pk %}"
+                                   class="btn btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                            <p class="text-muted">No grave stands found.</p>
+                            {% if perms.records.add_gravestand %}
+                            <a href="{% url 'gravestand_create' %}" class="btn btn-primary btn-sm">
+                                <i class="bi bi-plus-circle"></i> Add First Grave Stand
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link">
+                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

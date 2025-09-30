@@ -1,0 +1,175 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Deceased Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-people"></i>
+        {% if object %}Edit Deceased Record{% else %}Add New Deceased Record{% endif %}
+    </h1>
+    <p class="text-muted">
+        {% if object %}Update deceased person information{% else %}Create a new deceased person record{% endif %}
+    </p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            Full Name <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.id_number.id_for_label }}" class="form-label">
+                            ID Number <span class="text-danger">*</span>
+                        </label>
+                        {{ form.id_number }}
+                        {% if form.id_number.errors %}
+                        <div class="text-danger small mt-1">{{ form.id_number.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">National ID or Passport number (must be unique)</div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">
+                                Date of Birth
+                            </label>
+                            {{ form.date_of_birth }}
+                            {% if form.date_of_birth.errors %}
+                            <div class="text-danger small mt-1">{{ form.date_of_birth.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.date_of_death.id_for_label }}" class="form-label">
+                                Date of Death <span class="text-danger">*</span>
+                            </label>
+                            {{ form.date_of_death }}
+                            {% if form.date_of_death.errors %}
+                            <div class="text-danger small mt-1">{{ form.date_of_death.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.cause_of_death.id_for_label }}" class="form-label">
+                            Cause of Death <span class="text-danger">*</span>
+                        </label>
+                        {{ form.cause_of_death }}
+                        {% if form.cause_of_death.errors %}
+                        <div class="text-danger small mt-1">{{ form.cause_of_death.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Burial Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.graveyard.id_for_label }}" class="form-label">
+                                Graveyard <span class="text-danger">*</span>
+                            </label>
+                            {{ form.graveyard }}
+                            {% if form.graveyard.errors %}
+                            <div class="text-danger small mt-1">{{ form.graveyard.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.burial_date.id_for_label }}" class="form-label">
+                                Burial Date
+                            </label>
+                            {{ form.burial_date }}
+                            {% if form.burial_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.burial_date.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.grave_stand.id_for_label }}" class="form-label">
+                                Grave Stand
+                            </label>
+                            {{ form.grave_stand }}
+                            {% if form.grave_stand.errors %}
+                            <div class="text-danger small mt-1">{{ form.grave_stand.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Only available graves are shown</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.informant.id_for_label }}" class="form-label">
+                                Informant
+                            </label>
+                            {{ form.informant }}
+                            {% if form.informant.errors %}
+                            <div class="text-danger small mt-1">{{ form.informant.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'deceased_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> {% if object %}Update{% else %}Create{% endif %} Record
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small mb-0">
+                        <li class="mb-2">ID number must be unique for each person</li>
+                        <li class="mb-2">Date of death is required</li>
+                        <li class="mb-2">Grave assignment can be done later using "Assign Grave"</li>
+                        <li class="mb-2">Create informant record first if needed</li>
+                        <li class="mb-2">All dates should be in YYYY-MM-DD format</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-lightbulb"></i> Tip</h6>
+                    <p class="small mb-0">
+                        If you have multiple records to add, consider using the
+                        <a href="{% url 'bulk_upload' %}">Bulk Upload</a> feature to import from CSV/Excel.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
