@@ -5,7 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from .models import (
     GraveStand, Deceased, Informant, Activity,
-    Quote, Invoice, Transaction, Graveyard
+    Quote, Invoice, Transaction, Graveyard,
+    QuoteLineItem, InvoiceLineItem
 )
 
 
@@ -24,13 +25,71 @@ class GraveStandForm(forms.ModelForm):
 
 
 class GraveyardForm(forms.ModelForm):
+    """Form for creating/editing graveyards with auto-generation of grave stands"""
+    number_of_stands = forms.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=10000,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Enter number of stands to generate'
+        }),
+        help_text="Number of grave stands to auto-generate (leave blank to skip generation)"
+    )
+    section_prefix = forms.CharField(
+        required=False,
+        max_length=10,
+        initial='A',
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'A'
+        }),
+        help_text="Section prefix for stand numbering (e.g., A, B, Section-A)"
+    )
+    default_size = forms.ChoiceField(
+        required=False,
+        choices=[
+            ('Single', 'Single'),
+            ('Double', 'Double'),
+            ('Family', 'Family'),
+            ('Child', 'Child'),
+        ],
+        initial='Single',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        help_text="Default size for generated stands"
+    )
+    default_price = forms.DecimalField(
+        required=False,
+        min_value=0,
+        decimal_places=2,
+        initial=5000.00,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'step': '0.01',
+            'placeholder': '5000.00'
+        }),
+        help_text="Default price for generated stands"
+    )
+
     class Meta:
         model = Graveyard
-        fields = ['name', 'number']
+        fields = ['name', 'number', 'location']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
             'number': forms.TextInput(attrs={'class': 'form-control'}),
+            'location': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # If editing, add readonly total capacity field for display
+        if self.instance and self.instance.pk:
+            self.fields['total_capacity'] = forms.IntegerField(
+                required=False,
+                initial=self.instance.grave_stands.count(),
+                widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': True}),
+                disabled=True
+            )
 
 
 class InformantForm(forms.ModelForm):
@@ -149,8 +208,8 @@ class QuoteForm(forms.ModelForm):
         fields = ['informant', 'grave_stand', 'amount', 'additional_fees', 'notes', 'status', 'valid_until']
         widgets = {
             'informant': forms.Select(attrs={'class': 'form-select'}),
-            'grave_stand': forms.Select(attrs={'class': 'form-select'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'grave_stand': forms.Select(attrs={'class': 'form-select', 'id': 'id_grave_stand'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'id': 'id_amount', 'readonly': True}),
             'additional_fees': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'status': forms.Select(attrs={'class': 'form-select'}),
@@ -159,14 +218,15 @@ class QuoteForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Pre-fill amount from grave stand price
-        if 'grave_stand' in self.data:
-            try:
-                grave_stand_id = int(self.data.get('grave_stand'))
-                grave_stand = GraveStand.objects.get(id=grave_stand_id)
-                self.fields['amount'].initial = grave_stand.price
-            except (ValueError, GraveStand.DoesNotExist):
-                pass
+        # Filter grave stands to show only available ones
+        self.fields['grave_stand'].queryset = GraveStand.objects.filter(status='available').select_related('graveyard')
+
+        # Customize display to show grave stand details including price
+        self.fields['grave_stand'].label_from_instance = lambda obj: f"{obj.stand_number} - {obj.section} | {obj.graveyard.name} | ${obj.price}"
+
+        # Pre-fill amount from grave stand price if editing
+        if self.instance and self.instance.pk and self.instance.grave_stand:
+            self.fields['amount'].initial = self.instance.grave_stand.price
 
 
 class InvoiceForm(forms.ModelForm):
@@ -174,10 +234,10 @@ class InvoiceForm(forms.ModelForm):
         model = Invoice
         fields = ['quote', 'informant', 'deceased', 'amount', 'additional_fees', 'tax', 'status', 'due_date', 'notes']
         widgets = {
-            'quote': forms.Select(attrs={'class': 'form-select'}),
-            'informant': forms.Select(attrs={'class': 'form-select'}),
+            'quote': forms.Select(attrs={'class': 'form-select', 'id': 'id_quote'}),
+            'informant': forms.Select(attrs={'class': 'form-select', 'id': 'id_informant'}),
             'deceased': forms.Select(attrs={'class': 'form-select'}),
-            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'readonly': True}),
             'additional_fees': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'tax': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
@@ -187,16 +247,62 @@ class InvoiceForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # If quote is selected, pre-fill related fields
-        if 'quote' in self.data:
-            try:
-                quote_id = int(self.data.get('quote'))
-                quote = Quote.objects.get(id=quote_id)
-                self.fields['informant'].initial = quote.informant
-                self.fields['amount'].initial = quote.amount
-                self.fields['additional_fees'].initial = quote.additional_fees
-            except (ValueError, Quote.DoesNotExist):
-                pass
+        # Filter quotes to show only accepted quotes without invoices
+        self.fields['quote'].queryset = Quote.objects.filter(
+            status='accepted',
+            invoice__isnull=True
+        ).select_related('informant', 'grave_stand')
+
+        # Customize quote display to show more information
+        self.fields['quote'].label_from_instance = lambda obj: f"{obj.quote_number} - {obj.informant.name} | ${obj.total_amount} | {obj.grave_stand.stand_number}"
+
+        # If editing and has quote, pre-fill from quote
+        if self.instance and self.instance.pk and self.instance.quote:
+            self.fields['amount'].initial = self.instance.quote.subtotal
+
+
+class QuoteLineItemForm(forms.ModelForm):
+    class Meta:
+        model = QuoteLineItem
+        fields = ['description', 'quantity', 'unit_price']
+        widgets = {
+            'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Normal Charge'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'value': '1'}),
+            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        }
+
+
+class InvoiceLineItemForm(forms.ModelForm):
+    class Meta:
+        model = InvoiceLineItem
+        fields = ['description', 'quantity', 'unit_price']
+        widgets = {
+            'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Normal Charge'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'value': '1'}),
+            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+        }
+
+
+# Formsets for line items
+QuoteLineItemFormSet = forms.inlineformset_factory(
+    Quote,
+    QuoteLineItem,
+    form=QuoteLineItemForm,
+    extra=3,
+    can_delete=True,
+    min_num=0,
+    validate_min=False
+)
+
+InvoiceLineItemFormSet = forms.inlineformset_factory(
+    Invoice,
+    InvoiceLineItem,
+    form=InvoiceLineItemForm,
+    extra=3,
+    can_delete=True,
+    min_num=0,
+    validate_min=False
+)
 
 
 class TransactionForm(forms.ModelForm):

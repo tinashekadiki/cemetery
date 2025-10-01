@@ -2,17 +2,43 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
+from django.utils import timezone
 from decimal import Decimal
 
 class Graveyard(models.Model):
     name = models.CharField(max_length=100)
     number = models.CharField(max_length=20)
+    location = models.TextField(blank=True, default='', help_text="Physical address or location description")
+    total_capacity = models.IntegerField(default=0, help_text="Total number of grave stands")
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.name} ({self.number})"
 
     class Meta:
         unique_together = ['name', 'number']
+        verbose_name_plural = "Graveyards"
+
+    def get_occupied_count(self):
+        """Get number of occupied grave stands"""
+        return self.grave_stands.filter(status='occupied').count()
+
+    def get_available_count(self):
+        """Get number of available grave stands"""
+        return self.grave_stands.filter(status='available').count()
+
+    def get_reserved_count(self):
+        """Get number of reserved grave stands"""
+        return self.grave_stands.filter(status='reserved').count()
+
+    def get_utilization_percentage(self):
+        """Calculate utilization percentage"""
+        total = self.grave_stands.count()
+        if total == 0:
+            return 0
+        occupied = self.get_occupied_count()
+        return round((occupied / total) * 100, 2)
 
 
 class GraveStand(models.Model):
@@ -119,7 +145,15 @@ class Quote(models.Model):
 
     @property
     def total_amount(self):
-        return self.amount + self.additional_fees
+        """Calculate total including line items"""
+        line_items_total = sum(item.total for item in self.line_items.all())
+        return self.amount + self.additional_fees + line_items_total
+
+    @property
+    def subtotal(self):
+        """Base amount plus line items"""
+        line_items_total = sum(item.total for item in self.line_items.all())
+        return self.amount + line_items_total
 
     def save(self, *args, **kwargs):
         if not self.quote_number:
@@ -127,6 +161,24 @@ class Quote(models.Model):
             timestamp = timezone.now().strftime('%Y%m%d%H%M%S')
             self.quote_number = f"QT-{timestamp}"
         super().save(*args, **kwargs)
+
+
+class QuoteLineItem(models.Model):
+    """Line items for quotes - allows itemized charges"""
+    quote = models.ForeignKey(Quote, on_delete=models.CASCADE, related_name='line_items')
+    description = models.CharField(max_length=200, help_text="e.g., Normal Charge, Additional Charge, Service Fee")
+    quantity = models.IntegerField(default=1, validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+
+    @property
+    def total(self):
+        return self.quantity * self.unit_price
+
+    def __str__(self):
+        return f"{self.description} - {self.quote.quote_number}"
+
+    class Meta:
+        ordering = ['id']
 
 
 class Invoice(models.Model):
@@ -156,7 +208,15 @@ class Invoice(models.Model):
 
     @property
     def total_amount(self):
-        return self.amount + self.additional_fees + self.tax
+        """Calculate total including line items"""
+        line_items_total = sum(item.total for item in self.line_items.all())
+        return self.amount + self.additional_fees + self.tax + line_items_total
+
+    @property
+    def subtotal(self):
+        """Base amount plus line items"""
+        line_items_total = sum(item.total for item in self.line_items.all())
+        return self.amount + line_items_total
 
     @property
     def amount_paid(self):
@@ -172,6 +232,24 @@ class Invoice(models.Model):
             timestamp = timezone.now().strftime('%Y%m%d%H%M%S')
             self.invoice_number = f"INV-{timestamp}"
         super().save(*args, **kwargs)
+
+
+class InvoiceLineItem(models.Model):
+    """Line items for invoices - allows itemized charges"""
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='line_items')
+    description = models.CharField(max_length=200, help_text="e.g., Normal Charge, Additional Charge, Service Fee")
+    quantity = models.IntegerField(default=1, validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
+
+    @property
+    def total(self):
+        return self.quantity * self.unit_price
+
+    def __str__(self):
+        return f"{self.description} - {self.invoice.invoice_number}"
+
+    class Meta:
+        ordering = ['id']
 
 
 class Transaction(models.Model):

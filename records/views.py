@@ -24,7 +24,7 @@ from .models import (
 from .forms import (
     GraveStandForm, DeceasedForm, InformantForm, ActivityForm,
     QuoteForm, InvoiceForm, TransactionForm, GraveAssignmentForm,
-    BulkUploadForm, GraveyardForm
+    BulkUploadForm, GraveyardForm, QuoteLineItemFormSet, InvoiceLineItemFormSet
 )
 
 
@@ -501,13 +501,38 @@ class QuoteCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     success_url = reverse_lazy('quote_list')
     permission_required = 'records.add_quote'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.POST:
+            context['line_items'] = QuoteLineItemFormSet(self.request.POST)
+        else:
+            context['line_items'] = QuoteLineItemFormSet()
+        return context
+
     def form_valid(self, form):
+        context = self.get_context_data()
+        line_items = context['line_items']
+
         form.instance.created_by = self.request.user
+
+        # Auto-populate amount from grave stand price if not already set
+        if form.instance.grave_stand and not form.cleaned_data.get('amount'):
+            form.instance.amount = form.instance.grave_stand.price
+
         # Set valid_until to 30 days from now if not set
         if not form.instance.valid_until:
             form.instance.valid_until = timezone.now().date() + timedelta(days=30)
-        messages.success(self.request, f'Quote {form.instance.quote_number} created successfully!')
-        return super().form_valid(form)
+
+        # Save quote first
+        self.object = form.save()
+
+        # Save line items
+        if line_items.is_valid():
+            line_items.instance = self.object
+            line_items.save()
+
+        messages.success(self.request, f'Quote {self.object.quote_number} created successfully!')
+        return redirect(self.success_url)
 
 
 class QuoteUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
@@ -517,9 +542,28 @@ class QuoteUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     success_url = reverse_lazy('quote_list')
     permission_required = 'records.change_quote'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.POST:
+            context['line_items'] = QuoteLineItemFormSet(self.request.POST, instance=self.object)
+        else:
+            context['line_items'] = QuoteLineItemFormSet(instance=self.object)
+        return context
+
     def form_valid(self, form):
+        context = self.get_context_data()
+        line_items = context['line_items']
+
+        # Save quote
+        self.object = form.save()
+
+        # Save line items
+        if line_items.is_valid():
+            line_items.instance = self.object
+            line_items.save()
+
         messages.success(self.request, 'Quote updated successfully!')
-        return super().form_valid(form)
+        return redirect(self.success_url)
 
 
 @login_required
@@ -1041,3 +1085,139 @@ def user_password_reset(request, pk):
         'user_detail': user,
     }
     return render(request, 'records/user_password_reset.html', context)
+
+
+# ============= GRAVEYARD MANAGEMENT =============
+
+@login_required
+@permission_required('records.view_graveyard', raise_exception=True)
+def graveyard_list(request):
+    """List all graveyards with statistics"""
+    graveyards = Graveyard.objects.all().prefetch_related('grave_stands')
+
+    # Search
+    search = request.GET.get('search', '')
+    if search:
+        graveyards = graveyards.filter(
+            Q(name__icontains=search) | Q(number__icontains=search)
+        )
+
+    # Statistics
+    total_graveyards = Graveyard.objects.count()
+    total_stands = GraveStand.objects.count()
+    available_stands = GraveStand.objects.filter(status='available').count()
+    occupied_stands = GraveStand.objects.filter(status='occupied').count()
+
+    # Pagination
+    paginator = Paginator(graveyards, 12)  # 12 cards per page (4x3 grid)
+    page = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page)
+
+    context = {
+        'page_obj': page_obj,
+        'is_paginated': paginator.num_pages > 1,
+        'total_graveyards': total_graveyards,
+        'total_stands': total_stands,
+        'available_stands': available_stands,
+        'occupied_stands': occupied_stands,
+    }
+    return render(request, 'records/graveyard_list.html', context)
+
+
+@login_required
+@permission_required('records.view_graveyard', raise_exception=True)
+def graveyard_detail(request, pk):
+    """View graveyard details with grave stands"""
+    graveyard = get_object_or_404(Graveyard.objects.prefetch_related('grave_stands'), pk=pk)
+    grave_stands = graveyard.grave_stands.all()[:10]  # Show first 10 stands
+
+    context = {
+        'graveyard': graveyard,
+        'grave_stands': grave_stands,
+    }
+    return render(request, 'records/graveyard_detail.html', context)
+
+
+@login_required
+@permission_required('records.add_graveyard', raise_exception=True)
+def graveyard_create(request):
+    """Create new graveyard with optional auto-generation of grave stands"""
+    from .forms import GraveyardForm
+
+    if request.method == 'POST':
+        form = GraveyardForm(request.POST)
+        if form.is_valid():
+            graveyard = form.save()
+
+            # Auto-generate grave stands if requested
+            number_of_stands = form.cleaned_data.get('number_of_stands')
+            if number_of_stands and number_of_stands > 0:
+                section_prefix = form.cleaned_data.get('section_prefix') or 'A'
+                default_size = form.cleaned_data.get('default_size') or 'Single'
+                default_price = form.cleaned_data.get('default_price') or 5000.00
+
+                stands_created = 0
+                for i in range(1, number_of_stands + 1):
+                    stand_number = f"{section_prefix}-{i:03d}"  # e.g., A-001, A-002
+                    try:
+                        GraveStand.objects.create(
+                            stand_number=stand_number,
+                            section=f"Section {section_prefix}",
+                            size=default_size,
+                            status='available',
+                            price=default_price,
+                            graveyard=graveyard
+                        )
+                        stands_created += 1
+                    except Exception as e:
+                        # Skip if stand number already exists
+                        continue
+
+                # Update total capacity
+                graveyard.total_capacity = stands_created
+                graveyard.save()
+
+                messages.success(
+                    request,
+                    f'Graveyard "{graveyard.name}" created successfully with {stands_created} grave stands generated.'
+                )
+            else:
+                messages.success(request, f'Graveyard "{graveyard.name}" created successfully.')
+
+            return redirect('graveyard_detail', pk=graveyard.pk)
+    else:
+        form = GraveyardForm()
+
+    context = {
+        'form': form,
+        'object': None,
+    }
+    return render(request, 'records/graveyard_form.html', context)
+
+
+@login_required
+@permission_required('records.change_graveyard', raise_exception=True)
+def graveyard_update(request, pk):
+    """Edit existing graveyard"""
+    from .forms import GraveyardForm
+
+    graveyard = get_object_or_404(Graveyard, pk=pk)
+
+    if request.method == 'POST':
+        form = GraveyardForm(request.POST, instance=graveyard)
+        if form.is_valid():
+            graveyard = form.save()
+            # Update total capacity to reflect current count
+            graveyard.total_capacity = graveyard.grave_stands.count()
+            graveyard.save()
+
+            messages.success(request, f'Graveyard "{graveyard.name}" updated successfully.')
+            return redirect('graveyard_detail', pk=graveyard.pk)
+    else:
+        form = GraveyardForm(instance=graveyard)
+
+    context = {
+        'form': form,
+        'object': graveyard,
+    }
+    return render(request, 'records/graveyard_form.html', context)

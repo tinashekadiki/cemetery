@@ -9,6 +9,12 @@ urlpatterns = [
     path('dashboard/', views.enhanced_dashboard, name='dashboard'),
     path('enhanced-dashboard/', views.enhanced_dashboard, name='enhanced_dashboard'),
 
+    # ========== GRAVEYARD MANAGEMENT ==========
+    path('graveyards/', views.graveyard_list, name='graveyard_list'),
+    path('graveyards/<int:pk>/', views.graveyard_detail, name='graveyard_detail'),
+    path('graveyards/create/', views.graveyard_create, name='graveyard_create'),
+    path('graveyards/<int:pk>/update/', views.graveyard_update, name='graveyard_update'),
+
     # ========== GRAVE STAND MANAGEMENT ==========
     path('gravestands/', views.GraveStandListView.as_view(), name='gravestand_list'),
     path('gravestands/<int:pk>/', views.GraveStandDetailView.as_view(), name='gravestand_detail'),

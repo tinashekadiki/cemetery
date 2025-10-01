@@ -314,6 +314,15 @@
                     </a>
                 </li>
 
+                {% if perms.records.view_graveyard %}
+                <li class="nav-item">
+                    <a class="nav-link {% if 'graveyard' in request.path %}active{% endif %}"
+                       href="{% url 'graveyard_list' %}">
+                        <i class="bi bi-map"></i> Graveyards
+                    </a>
+                </li>
+                {% endif %}
+
                 {% if perms.records.view_gravestand %}
                 <li class="nav-item">
                     <a class="nav-link {% if 'gravestand' in request.path %}active{% endif %}"

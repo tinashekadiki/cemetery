@@ -1,0 +1,207 @@
+{% extends 'records/base_enhanced.html' %}
+
+{% block title %}{% if object %}Edit{% else %}Add{% endif %} Graveyard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-map"></i>
+        {% if object %}Edit Graveyard{% else %}Add New Graveyard{% endif %}
+    </h1>
+    <p class="text-muted">
+        {% if object %}Update graveyard information{% else %}Create a new graveyard and generate grave stands{% endif %}
+    </p>
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Graveyard Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">
+                                Graveyard Name <span class="text-danger">*</span>
+                            </label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">e.g., Warren Hills Cemetery, Sunset Memorial</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.number.id_for_label }}" class="form-label">
+                                Graveyard Number <span class="text-danger">*</span>
+                            </label>
+                            {{ form.number }}
+                            {% if form.number.errors %}
+                            <div class="text-danger small mt-1">{{ form.number.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">Unique identifier (e.g., GY-001, CMRY-2024)</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.location.id_for_label }}" class="form-label">
+                            Location/Address
+                        </label>
+                        {{ form.location }}
+                        {% if form.location.errors %}
+                        <div class="text-danger small mt-1">{{ form.location.errors }}</div>
+                        {% endif %}
+                        <div class="form-text">Physical address or location description</div>
+                    </div>
+
+                    {% if object %}
+                    <div class="mb-3">
+                        <label for="{{ form.total_capacity.id_for_label }}" class="form-label">
+                            Current Total Capacity
+                        </label>
+                        {{ form.total_capacity }}
+                        <div class="form-text">Current number of grave stands (read-only)</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if not object %}
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-magic"></i> Auto-Generate Grave Stands</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Optional:</strong> Fill in these fields to automatically generate grave stands when creating the graveyard.
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.number_of_stands.id_for_label }}" class="form-label">
+                                Number of Stands
+                            </label>
+                            {{ form.number_of_stands }}
+                            {% if form.number_of_stands.errors %}
+                            <div class="text-danger small mt-1">{{ form.number_of_stands.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ form.number_of_stands.help_text }}</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.section_prefix.id_for_label }}" class="form-label">
+                                Section Prefix
+                            </label>
+                            {{ form.section_prefix }}
+                            {% if form.section_prefix.errors %}
+                            <div class="text-danger small mt-1">{{ form.section_prefix.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ form.section_prefix.help_text }}</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.default_size.id_for_label }}" class="form-label">
+                                Default Size
+                            </label>
+                            {{ form.default_size }}
+                            {% if form.default_size.errors %}
+                            <div class="text-danger small mt-1">{{ form.default_size.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ form.default_size.help_text }}</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.default_price.id_for_label }}" class="form-label">
+                                Default Price
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                {{ form.default_price }}
+                            </div>
+                            {% if form.default_price.errors %}
+                            <div class="text-danger small mt-1">{{ form.default_price.errors }}</div>
+                            {% endif %}
+                            <div class="form-text">{{ form.default_price.help_text }}</div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Example:</strong> If you enter 100 stands with section prefix "A", stands will be generated as:
+                        A-001, A-002, A-003, ... A-100
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'graveyard_list' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> {% if object %}Update Graveyard{% else %}Create Graveyard{% endif %}
+                </button>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h6 class="mb-3"><i class="bi bi-info-circle"></i> Guidelines</h6>
+                    <ul class="small mb-0">
+                        <li class="mb-2">Graveyard name and number must be unique</li>
+                        <li class="mb-2">Location helps identify physical cemetery site</li>
+                        {% if not object %}
+                        <li class="mb-2">Auto-generation creates stands with sequential numbering</li>
+                        <li class="mb-2">You can manually add more stands later</li>
+                        <li class="mb-2">All generated stands start with "Available" status</li>
+                        {% else %}
+                        <li class="mb-2">To add more stands, use the Add Stand button</li>
+                        <li class="mb-2">Cannot auto-generate stands when editing</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            {% if not object %}
+            <div class="card mt-3 border-success">
+                <div class="card-body">
+                    <h6 class="text-success mb-2"><i class="bi bi-lightbulb"></i> Pro Tip</h6>
+                    <p class="small mb-0">
+                        For large cemeteries, use multiple section prefixes (A, B, C) and create separate batches.
+                        This makes organization and searching easier.
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if object %}
+            <div class="card mt-3 border-info">
+                <div class="card-body">
+                    <h6 class="text-info mb-2"><i class="bi bi-info-circle"></i> Current Statistics</h6>
+                    <ul class="small mb-0 ps-3">
+                        <li class="mb-2">Total Stands: <strong>{{ object.grave_stands.count }}</strong></li>
+                        <li class="mb-2">Available: <strong class="text-success">{{ object.get_available_count }}</strong></li>
+                        <li class="mb-2">Occupied: <strong class="text-warning">{{ object.get_occupied_count }}</strong></li>
+                        <li class="mb-0">Utilization: <strong>{{ object.get_utilization_percentage }}%</strong></li>
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</form>
+{% endblock %}
